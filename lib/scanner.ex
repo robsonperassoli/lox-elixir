@@ -69,6 +69,30 @@ defmodule Lox.Scanner do
     scan(rest, tokens)
   end
 
+  def scan("<=" <> rest, tokens) do
+    tokens = add_token(tokens, "LESS_EQUAL", "<=", "null")
+
+    scan(rest, tokens)
+  end
+
+  def scan("<" <> rest, tokens) do
+    tokens = add_token(tokens, "LESS", "<", "null")
+
+    scan(rest, tokens)
+  end
+
+  def scan(">=" <> rest, tokens) do
+    tokens = add_token(tokens, "GREATER_EQUAL", ">=", "null")
+
+    scan(rest, tokens)
+  end
+
+  def scan(">" <> rest, tokens) do
+    tokens = add_token(tokens, "GREATER", ">", "null")
+
+    scan(rest, tokens)
+  end
+
   def scan("==" <> rest, tokens) do
     tokens = add_token(tokens, "EQUAL_EQUAL", "==", "null")
 
