@@ -75,6 +75,18 @@ defmodule Lox.Scanner do
     scan(rest, tokens)
   end
 
+  def scan("!=" <> rest, tokens) do
+    tokens = add_token(tokens, "BANG_EQUAL", "!=", "null")
+
+    scan(rest, tokens)
+  end
+
+  def scan("!" <> rest, tokens) do
+    tokens = add_token(tokens, "BANG", "!", "null")
+
+    scan(rest, tokens)
+  end
+
   def scan("=" <> rest, tokens) do
     tokens = add_token(tokens, "EQUAL", "=", "null")
 
