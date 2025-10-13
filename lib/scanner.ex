@@ -1,6 +1,6 @@
 defmodule Lox.Scanner do
   def scan(contents) do
-    scan(contents, "")
+    scan(contents, [])
   end
 
   def scan("(" <> rest, tokens) do
@@ -69,11 +69,49 @@ defmodule Lox.Scanner do
     scan(rest, tokens)
   end
 
+  def scan("\n" <> rest, tokens) do
+    scan(rest, tokens)
+  end
+
+  def scan(<<unknown_char::utf8>> <> rest, tokens) do
+    tokens = add_error(tokens, "[Line 1]: Error: Unexpected character: #{<<unknown_char::utf8>>}")
+
+    scan(rest, tokens)
+  end
+
   def scan("" <> _rest, tokens) do
     add_token(tokens, "EOF", "", "null")
   end
 
   defp add_token(tokens, token_type, lexeme, literal) do
-    tokens <> "#{token_type} #{lexeme} #{literal}\n"
+    tokens ++ [{"#{token_type} #{lexeme} #{literal}"}]
+  end
+
+  defp add_error(tokens, error) do
+    tokens ++ [{:error, error}]
+  end
+
+  def print(tokens) do
+    tokens
+    |> Enum.each(fn
+      {:error, err} ->
+        IO.puts(:stderr, err)
+
+      {token} ->
+        IO.puts(token)
+    end)
+
+    if errors?(tokens), do: 65, else: 0
+  end
+
+  defp errors?(tokens) do
+    tokens
+    |> Enum.any?(fn
+      {:error, _} ->
+        true
+
+      _ ->
+        false
+    end)
   end
 end
