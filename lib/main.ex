@@ -8,8 +8,7 @@ defmodule CLI do
             if file_contents != "" do
               raise "Scanner not implemented"
             else
-              # Placeholder, replace this line when implementing the scanner
-              IO.puts("EOF  null")
+              IO.puts(Scanner.scan(file_contents))
             end
 
           {:error, reason} ->
