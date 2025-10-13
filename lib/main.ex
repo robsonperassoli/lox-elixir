@@ -8,7 +8,7 @@ defmodule CLI do
             if file_contents != "" do
               raise "Scanner not implemented"
             else
-              IO.puts(Scanner.scan(file_contents))
+              IO.puts(Lox.Scanner.scan(file_contents))
             end
 
           {:error, reason} ->

@@ -1,4 +1,4 @@
-defmodule Scanner do
+defmodule Lox.Scanner do
   def scan(contents) do
     scan(contents, "")
   end
