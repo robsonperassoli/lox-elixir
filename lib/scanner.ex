@@ -15,6 +15,18 @@ defmodule Lox.Scanner do
     scan(rest, tokens)
   end
 
+  def scan("{" <> rest, tokens) do
+    tokens = add_token(tokens, "LEFT_BRACE", "{", "null")
+
+    scan(rest, tokens)
+  end
+
+  def scan("}" <> rest, tokens) do
+    tokens = add_token(tokens, "RIGHT_BRACE", "}", "null")
+
+    scan(rest, tokens)
+  end
+
   def scan("" <> _rest, tokens) do
     add_token(tokens, "EOF", "", "null")
   end
