@@ -74,7 +74,7 @@ defmodule Lox.Scanner do
   end
 
   def scan(<<unknown_char::utf8>> <> rest, tokens) do
-    tokens = add_error(tokens, "[Line 1]: Error: Unexpected character: #{<<unknown_char::utf8>>}")
+    tokens = add_error(tokens, "[line 1] Error: Unexpected character: #{<<unknown_char::utf8>>}")
 
     scan(rest, tokens)
   end
@@ -101,7 +101,7 @@ defmodule Lox.Scanner do
         IO.puts(token)
     end)
 
-    if errors?(tokens), do: 65, else: 0
+    if errors?(tokens), do: :error, else: :ok
   end
 
   defp errors?(tokens) do

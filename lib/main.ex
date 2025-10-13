@@ -8,6 +8,10 @@ defmodule CLI do
             file_contents
             |> Lox.Scanner.scan()
             |> Lox.Scanner.print()
+            |> then(fn
+              :error -> System.stop(65)
+              _ -> :ok
+            end)
 
           {:error, reason} ->
             IO.puts(:stderr, "Error reading file: #{reason}")
