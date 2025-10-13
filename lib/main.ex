@@ -5,11 +5,9 @@ defmodule CLI do
       ["tokenize", filename] ->
         case File.read(filename) do
           {:ok, file_contents} ->
-            if file_contents != "" do
-              raise "Scanner not implemented"
-            else
-              IO.puts(Lox.Scanner.scan(file_contents))
-            end
+            file_contents
+            |> Lox.Scanner.scan()
+            |> IO.puts()
 
           {:error, reason} ->
             IO.puts(:stderr, "Error reading file: #{reason}")
