@@ -27,6 +27,48 @@ defmodule Lox.Scanner do
     scan(rest, tokens)
   end
 
+  def scan("," <> rest, tokens) do
+    tokens = add_token(tokens, "COMMA", ",", "null")
+
+    scan(rest, tokens)
+  end
+
+  def scan("." <> rest, tokens) do
+    tokens = add_token(tokens, "DOT", ".", "null")
+
+    scan(rest, tokens)
+  end
+
+  def scan("-" <> rest, tokens) do
+    tokens = add_token(tokens, "MINUS", "-", "null")
+
+    scan(rest, tokens)
+  end
+
+  def scan("+" <> rest, tokens) do
+    tokens = add_token(tokens, "PLUS", "+", "null")
+
+    scan(rest, tokens)
+  end
+
+  def scan(";" <> rest, tokens) do
+    tokens = add_token(tokens, "SEMICOLON", ";", "null")
+
+    scan(rest, tokens)
+  end
+
+  def scan("/" <> rest, tokens) do
+    tokens = add_token(tokens, "SLASH", "/", "null")
+
+    scan(rest, tokens)
+  end
+
+  def scan("*" <> rest, tokens) do
+    tokens = add_token(tokens, "STAR", "*", "null")
+
+    scan(rest, tokens)
+  end
+
   def scan("" <> _rest, tokens) do
     add_token(tokens, "EOF", "", "null")
   end
