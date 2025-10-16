@@ -1,11 +1,28 @@
 defmodule Lox.Scanner do
   def scan(contents) do
-    scan(contents, [])
+    line = 1
+    scan(contents, {line, []})
   end
 
-  def scan("//" <> _rest, tokens) do
-    # Ignore everything after comments token
-    scan("", tokens)
+  # def scan("\n//" <> rest, tokens) do
+  #   [_comment, rest] = String.split(rest, "\n", parts: 2)
+
+  #   scan(rest, tokens)
+  # end
+
+  def scan("//" <> rest, tokens) do
+    rest
+    |> String.split("\n", parts: 2)
+    |> then(fn
+      [_comment, rest] ->
+        tokens = inc_line(tokens)
+
+        scan(rest, tokens)
+
+      [_comment] ->
+        # last line
+        scan("", tokens)
+    end)
   end
 
   def scan("(" <> rest, tokens) do
@@ -123,6 +140,8 @@ defmodule Lox.Scanner do
   end
 
   def scan("\n" <> rest, tokens) do
+    tokens = inc_line(tokens)
+
     scan(rest, tokens)
   end
 
@@ -135,7 +154,11 @@ defmodule Lox.Scanner do
   end
 
   def scan(<<unknown_char::utf8>> <> rest, tokens) do
-    tokens = add_error(tokens, "[line 1] Error: Unexpected character: #{<<unknown_char::utf8>>}")
+    tokens =
+      add_error(
+        tokens,
+        "[line #{elem(tokens, 0)}] Error: Unexpected character: #{<<unknown_char::utf8>>}"
+      )
 
     scan(rest, tokens)
   end
@@ -144,15 +167,21 @@ defmodule Lox.Scanner do
     add_token(tokens, "EOF", "", "null")
   end
 
-  defp add_token(tokens, token_type, lexeme, literal) do
-    tokens ++ [{"#{token_type} #{lexeme} #{literal}"}]
+  defp inc_line({line, tokens}) do
+    {line + 1, tokens}
   end
 
-  defp add_error(tokens, error) do
-    tokens ++ [{:error, error}]
+  defp add_token({line, tokens}, token_type, lexeme, literal) do
+    tokens = tokens ++ [{"#{token_type} #{lexeme} #{literal}"}]
+    {line, tokens}
   end
 
-  def print(tokens) do
+  defp add_error({line, tokens}, error) do
+    tokens = tokens ++ [{:error, error}]
+    {line, tokens}
+  end
+
+  def print({_line, tokens}) do
     tokens
     |> Enum.each(fn
       {:error, err} ->
