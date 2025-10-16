@@ -162,6 +162,7 @@ defmodule Lox.Scanner do
     scan(rest, tokens)
   end
 
+  # extract numbers
   def scan(<<digit, _::binary>> = rest, tokens) when digit in ?0..?9 do
     number_regex = ~r/[\d]+\.?[0-9]*/
 
@@ -171,6 +172,19 @@ defmodule Lox.Scanner do
     {f_number, _} = Float.parse(literal_number)
 
     tokens = add_token(tokens, "NUMBER", literal_number, f_number)
+
+    scan(rest, tokens)
+  end
+
+  # extract identifiers
+  def scan(<<alpha_digit, _::binary>> = rest, tokens)
+      when alpha_digit in ?a..?z or alpha_digit in ?A..?Z or alpha_digit == ?_ do
+    identifier_regex = ~r/[\w_]+/
+
+    ["", identifier, rest] =
+      Regex.split(identifier_regex, rest, parts: 2, include_captures: true)
+
+    tokens = add_token(tokens, "IDENTIFIER", identifier, "null")
 
     scan(rest, tokens)
   end
