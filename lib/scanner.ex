@@ -162,6 +162,19 @@ defmodule Lox.Scanner do
     scan(rest, tokens)
   end
 
+  def scan(<<digit, _::binary>> = rest, tokens) when digit in ?0..?9 do
+    number_regex = ~r/[\d]+\.?[0-9]*/
+
+    ["", literal_number, rest] =
+      Regex.split(number_regex, rest, parts: 2, include_captures: true)
+
+    {f_number, _} = Float.parse(literal_number)
+
+    tokens = add_token(tokens, "NUMBER", literal_number, f_number)
+
+    scan(rest, tokens)
+  end
+
   def scan(<<unknown_char::utf8>> <> rest, tokens) do
     tokens =
       add_error(
