@@ -1,4 +1,23 @@
 defmodule Lox.Scanner do
+  @keywords [
+    "and",
+    "class",
+    "else",
+    "false",
+    "for",
+    "fun",
+    "if",
+    "nil",
+    "or",
+    "print",
+    "return",
+    "super",
+    "this",
+    "true",
+    "var",
+    "while"
+  ]
+
   def scan(contents) do
     line = 1
     scan(contents, {line, []})
@@ -184,7 +203,10 @@ defmodule Lox.Scanner do
     ["", identifier, rest] =
       Regex.split(identifier_regex, rest, parts: 2, include_captures: true)
 
-    tokens = add_token(tokens, "IDENTIFIER", identifier, "null")
+    tokens =
+      if identifier in @keywords,
+        do: add_token(tokens, String.upcase(identifier), identifier, "null"),
+        else: add_token(tokens, "IDENTIFIER", identifier, "null")
 
     scan(rest, tokens)
   end
