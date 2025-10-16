@@ -126,6 +126,14 @@ defmodule Lox.Scanner do
     scan(rest, tokens)
   end
 
+  def scan("\s" <> rest, tokens) do
+    scan(rest, tokens)
+  end
+
+  def scan("\t" <> rest, tokens) do
+    scan(rest, tokens)
+  end
+
   def scan(<<unknown_char::utf8>> <> rest, tokens) do
     tokens = add_error(tokens, "[line 1] Error: Unexpected character: #{<<unknown_char::utf8>>}")
 
