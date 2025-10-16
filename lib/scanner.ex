@@ -3,6 +3,11 @@ defmodule Lox.Scanner do
     scan(contents, [])
   end
 
+  def scan("//" <> _rest, tokens) do
+    # Ignore everything after comments token
+    scan("", tokens)
+  end
+
   def scan("(" <> rest, tokens) do
     tokens = add_token(tokens, "LEFT_PAREN", "(", "null")
 
