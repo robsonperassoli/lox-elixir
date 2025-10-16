@@ -4,12 +4,6 @@ defmodule Lox.Scanner do
     scan(contents, {line, []})
   end
 
-  # def scan("\n//" <> rest, tokens) do
-  #   [_comment, rest] = String.split(rest, "\n", parts: 2)
-
-  #   scan(rest, tokens)
-  # end
-
   def scan("//" <> rest, tokens) do
     rest
     |> String.split("\n", parts: 2)
@@ -21,6 +15,21 @@ defmodule Lox.Scanner do
 
       [_comment] ->
         # last line
+        scan("", tokens)
+    end)
+  end
+
+  def scan("\"" <> rest, tokens) do
+    rest
+    |> String.split("\"", parts: 2)
+    |> then(fn
+      [contents, rest] ->
+        tokens = add_token(tokens, "STRING", "\"" <> contents <> "\"", contents)
+
+        scan(rest, tokens)
+
+      [_contents] ->
+        tokens = add_error(tokens, "Unterminated string.")
         scan("", tokens)
     end)
   end
@@ -157,7 +166,7 @@ defmodule Lox.Scanner do
     tokens =
       add_error(
         tokens,
-        "[line #{elem(tokens, 0)}] Error: Unexpected character: #{<<unknown_char::utf8>>}"
+        "Unexpected character: #{<<unknown_char::utf8>>}"
       )
 
     scan(rest, tokens)
@@ -176,8 +185,8 @@ defmodule Lox.Scanner do
     {line, tokens}
   end
 
-  defp add_error({line, tokens}, error) do
-    tokens = tokens ++ [{:error, error}]
+  defp add_error({line, tokens}, error_str) do
+    tokens = tokens ++ [{:error, "[line #{line}] Error: #{error_str}"}]
     {line, tokens}
   end
 
