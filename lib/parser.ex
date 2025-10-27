@@ -21,6 +21,11 @@ defmodule Lox.Parser do
     |> parse(remaining)
   end
 
+  def parse(ast, [%Token{type: "NUMBER"} = token | remaining]) do
+    %Expression.Literal{value: token.literal}
+    |> parse(remaining)
+  end
+
   def parse(ast, [%Token{type: "EOF"}]) do
     ast
   end
