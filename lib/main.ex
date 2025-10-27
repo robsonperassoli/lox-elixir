@@ -18,6 +18,21 @@ defmodule CLI do
             System.halt(1)
         end
 
+      ["parse", filename] ->
+        case File.read(filename) do
+          {:ok, file_contents} ->
+            file_contents
+            |> Lox.Scanner.scan()
+            |> elem(1)
+            |> Lox.Parser.parse()
+            |> Lox.Expression.print()
+            |> IO.puts()
+
+          {:error, reason} ->
+            IO.puts(:stderr, "Error reading file: #{reason}")
+            System.halt(1)
+        end
+
       [command, _filename] ->
         IO.puts(:stderr, "Unknown command: #{command}")
         System.halt(1)

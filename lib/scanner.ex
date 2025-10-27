@@ -1,4 +1,6 @@
 defmodule Lox.Scanner do
+  alias Lox.Token
+
   @keywords [
     "and",
     "class",
@@ -54,115 +56,115 @@ defmodule Lox.Scanner do
   end
 
   def scan("(" <> rest, tokens) do
-    tokens = add_token(tokens, "LEFT_PAREN", "(", "null")
+    tokens = add_token(tokens, "LEFT_PAREN", "(", nil)
 
     scan(rest, tokens)
   end
 
   def scan(")" <> rest, tokens) do
-    tokens = add_token(tokens, "RIGHT_PAREN", ")", "null")
+    tokens = add_token(tokens, "RIGHT_PAREN", ")", nil)
 
     scan(rest, tokens)
   end
 
   def scan("{" <> rest, tokens) do
-    tokens = add_token(tokens, "LEFT_BRACE", "{", "null")
+    tokens = add_token(tokens, "LEFT_BRACE", "{", nil)
 
     scan(rest, tokens)
   end
 
   def scan("}" <> rest, tokens) do
-    tokens = add_token(tokens, "RIGHT_BRACE", "}", "null")
+    tokens = add_token(tokens, "RIGHT_BRACE", "}", nil)
 
     scan(rest, tokens)
   end
 
   def scan("," <> rest, tokens) do
-    tokens = add_token(tokens, "COMMA", ",", "null")
+    tokens = add_token(tokens, "COMMA", ",", nil)
 
     scan(rest, tokens)
   end
 
   def scan("." <> rest, tokens) do
-    tokens = add_token(tokens, "DOT", ".", "null")
+    tokens = add_token(tokens, "DOT", ".", nil)
 
     scan(rest, tokens)
   end
 
   def scan("-" <> rest, tokens) do
-    tokens = add_token(tokens, "MINUS", "-", "null")
+    tokens = add_token(tokens, "MINUS", "-", nil)
 
     scan(rest, tokens)
   end
 
   def scan("+" <> rest, tokens) do
-    tokens = add_token(tokens, "PLUS", "+", "null")
+    tokens = add_token(tokens, "PLUS", "+", nil)
 
     scan(rest, tokens)
   end
 
   def scan(";" <> rest, tokens) do
-    tokens = add_token(tokens, "SEMICOLON", ";", "null")
+    tokens = add_token(tokens, "SEMICOLON", ";", nil)
 
     scan(rest, tokens)
   end
 
   def scan("/" <> rest, tokens) do
-    tokens = add_token(tokens, "SLASH", "/", "null")
+    tokens = add_token(tokens, "SLASH", "/", nil)
 
     scan(rest, tokens)
   end
 
   def scan("*" <> rest, tokens) do
-    tokens = add_token(tokens, "STAR", "*", "null")
+    tokens = add_token(tokens, "STAR", "*", nil)
 
     scan(rest, tokens)
   end
 
   def scan("<=" <> rest, tokens) do
-    tokens = add_token(tokens, "LESS_EQUAL", "<=", "null")
+    tokens = add_token(tokens, "LESS_EQUAL", "<=", nil)
 
     scan(rest, tokens)
   end
 
   def scan("<" <> rest, tokens) do
-    tokens = add_token(tokens, "LESS", "<", "null")
+    tokens = add_token(tokens, "LESS", "<", nil)
 
     scan(rest, tokens)
   end
 
   def scan(">=" <> rest, tokens) do
-    tokens = add_token(tokens, "GREATER_EQUAL", ">=", "null")
+    tokens = add_token(tokens, "GREATER_EQUAL", ">=", nil)
 
     scan(rest, tokens)
   end
 
   def scan(">" <> rest, tokens) do
-    tokens = add_token(tokens, "GREATER", ">", "null")
+    tokens = add_token(tokens, "GREATER", ">", nil)
 
     scan(rest, tokens)
   end
 
   def scan("==" <> rest, tokens) do
-    tokens = add_token(tokens, "EQUAL_EQUAL", "==", "null")
+    tokens = add_token(tokens, "EQUAL_EQUAL", "==", nil)
 
     scan(rest, tokens)
   end
 
   def scan("!=" <> rest, tokens) do
-    tokens = add_token(tokens, "BANG_EQUAL", "!=", "null")
+    tokens = add_token(tokens, "BANG_EQUAL", "!=", nil)
 
     scan(rest, tokens)
   end
 
   def scan("!" <> rest, tokens) do
-    tokens = add_token(tokens, "BANG", "!", "null")
+    tokens = add_token(tokens, "BANG", "!", nil)
 
     scan(rest, tokens)
   end
 
   def scan("=" <> rest, tokens) do
-    tokens = add_token(tokens, "EQUAL", "=", "null")
+    tokens = add_token(tokens, "EQUAL", "=", nil)
 
     scan(rest, tokens)
   end
@@ -205,8 +207,8 @@ defmodule Lox.Scanner do
 
     tokens =
       if identifier in @keywords,
-        do: add_token(tokens, String.upcase(identifier), identifier, "null"),
-        else: add_token(tokens, "IDENTIFIER", identifier, "null")
+        do: add_token(tokens, String.upcase(identifier), identifier, nil),
+        else: add_token(tokens, "IDENTIFIER", identifier, nil)
 
     scan(rest, tokens)
   end
@@ -222,7 +224,7 @@ defmodule Lox.Scanner do
   end
 
   def scan("" <> _rest, tokens) do
-    add_token(tokens, "EOF", "", "null")
+    add_token(tokens, "EOF", "", nil)
   end
 
   defp inc_line({line, tokens}) do
@@ -230,7 +232,16 @@ defmodule Lox.Scanner do
   end
 
   defp add_token({line, tokens}, token_type, lexeme, literal) do
-    tokens = tokens ++ [{"#{token_type} #{lexeme} #{literal}"}]
+    tokens =
+      tokens ++
+        [
+          %Token{
+            type: token_type,
+            lexeme: lexeme,
+            literal: literal
+          }
+        ]
+
     {line, tokens}
   end
 
@@ -245,8 +256,8 @@ defmodule Lox.Scanner do
       {:error, err} ->
         IO.puts(:stderr, err)
 
-      {token} ->
-        IO.puts(token)
+      %Token{type: type, lexeme: lexeme, literal: literal} ->
+        IO.puts("#{type} #{lexeme} #{if(is_nil(literal), do: "null", else: literal)}")
     end)
 
     if errors?(tokens), do: :error, else: :ok
