@@ -1,37 +1,114 @@
 defmodule Lox.Parser do
+  alias Lox.Expression.Grouping
+  alias Lox.Parser
+  alias Lox.Expression.Literal
   alias Lox.Token
   alias Lox.Expression
 
-  def parse(tokens) do
-    parse(nil, tokens)
+  defstruct [:prev_token, :curr_token, :tokens, :ast]
+
+  def parse([curr_token | tokens]) do
+    {expr, _} =
+      %Parser{prev_token: nil, curr_token: curr_token, tokens: tokens, ast: []}
+      |> expression()
+
+    expr
   end
 
-  def parse(ast, [%Token{type: "TRUE"} = token | remaining]) do
-    %Expression.Literal{value: token.lexeme}
-    |> parse(remaining)
+  defp expression(%Parser{} = parser) do
+    primary(parser)
   end
 
-  def parse(ast, [%Token{type: "FALSE"} = token | remaining]) do
-    %Expression.Literal{value: token.lexeme}
-    |> parse(remaining)
+  defp primary(%Parser{} = parser) do
+    match_opts = [
+      {"FALSE",
+       fn %Parser{} = parser ->
+         {%Literal{value: false}, parser}
+       end},
+      {"TRUE", fn %Parser{} = parser -> {%Literal{value: true}, parser} end},
+      {"NIL", fn %Parser{} = parser -> {%Literal{value: nil}, parser} end},
+      {"NUMBER",
+       fn %Parser{} = parser -> {%Literal{value: previous(parser).literal}, parser} end},
+      {"STRING",
+       fn %Parser{} = parser -> {%Literal{value: previous(parser).literal}, parser} end},
+      {"LEFT_PAREN",
+       fn %Parser{} = parser ->
+         {expr, parser} = expression(parser)
+
+         parser = consume(parser, "RIGHT_PAREN", "Expected ')' after expression.")
+
+         {%Grouping{expression: expr}, parser}
+       end}
+    ]
+
+    match_parse(parser, match_opts)
   end
 
-  def parse(ast, [%Token{type: "NIL"} = token | remaining]) do
-    %Expression.Literal{value: token.lexeme}
-    |> parse(remaining)
+  defp match_parse(%Parser{} = parser, []) do
+    {nil, parser}
   end
 
-  def parse(ast, [%Token{type: "NUMBER"} = token | remaining]) do
-    %Expression.Literal{value: token.literal}
-    |> parse(remaining)
+  defp match_parse(%Parser{} = parser, [{token_type, parse_fn} | remaining]) do
+    {match?, parser} = match(parser, token_type)
+
+    if match? do
+      parse_fn.(parser)
+    else
+      match_parse(parser, remaining)
+    end
   end
 
-  def parse(ast, [%Token{type: "STRING"} = token | remaining]) do
-    %Expression.Literal{value: token.literal}
-    |> parse(remaining)
+  defp match(%Parser{} = parser, token_types) when is_list(token_types) do
+    token_types
+    |> Enum.any?(&check(parser, &1))
+    |> then(fn
+      true ->
+        {true, advance(parser)}
+
+      false ->
+        {false, parser}
+    end)
   end
 
-  def parse(ast, [%Token{type: "EOF"}]) do
-    ast
+  defp match(parser, token_type) when is_binary(token_type) do
+    match(parser, [token_type])
+  end
+
+  defp check(%Parser{} = parser, token_type) do
+    if at_end?(parser) do
+      false
+    else
+      peek(parser).type === token_type
+    end
+  end
+
+  defp at_end?(%Parser{} = parser) do
+    peek(parser).type === "EOF"
+  end
+
+  defp peek(%Parser{curr_token: curr_token}) do
+    curr_token
+  end
+
+  defp previous(%Parser{prev_token: prev_token}) do
+    prev_token
+  end
+
+  defp advance(%Parser{curr_token: prev_token} = parser) do
+    if not at_end?(parser) do
+      [next_token | tokens] = parser.tokens
+
+      %Parser{prev_token: prev_token, curr_token: next_token, tokens: tokens}
+    else
+      parser
+    end
+  end
+
+  defp consume(%Parser{} = parser, token_type, error_message) do
+    if check(parser, token_type) do
+      advance(parser)
+    else
+      raise error_message
+    end
   end
 end
