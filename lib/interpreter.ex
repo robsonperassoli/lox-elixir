@@ -66,6 +66,10 @@ defmodule Lox.Interpreter do
     end
   end
 
+  defp evaluate(%Grouping{expression: expression}) do
+    evaluate(expression)
+  end
+
   defp truthy?(nil), do: false
   defp truthy?(b) when is_boolean(b), do: b
   defp truthy?(_), do: true
