@@ -1,9 +1,6 @@
 defmodule Lox.Parser do
-  alias Lox.Expression.Grouping
+  alias Lox.Expression.{Grouping, Literal, Unary}
   alias Lox.Parser
-  alias Lox.Expression.Literal
-  alias Lox.Token
-  alias Lox.Expression
 
   defstruct [:prev_token, :curr_token, :tokens, :ast]
 
@@ -16,7 +13,19 @@ defmodule Lox.Parser do
   end
 
   defp expression(%Parser{} = parser) do
-    primary(parser)
+    unary(parser)
+  end
+
+  defp unary(%Parser{} = parser) do
+    {match?, parser} = match(parser, ["BANG", "MINUS"])
+
+    if match? do
+      operator = previous(parser)
+      {right, parser} = unary(parser)
+      {%Unary{operator: operator, right: right}, parser}
+    else
+      primary(parser)
+    end
   end
 
   defp primary(%Parser{} = parser) do
