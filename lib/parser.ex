@@ -1,5 +1,5 @@
 defmodule Lox.Parser do
-  alias Lox.Expression.{Grouping, Literal, Unary}
+  alias Lox.Expression.{Grouping, Literal, Unary, Binary}
   alias Lox.Parser
 
   defstruct [:prev_token, :curr_token, :tokens, :ast]
@@ -13,7 +13,26 @@ defmodule Lox.Parser do
   end
 
   defp expression(%Parser{} = parser) do
-    unary(parser)
+    factor(parser)
+  end
+
+  defp factor(%Parser{} = parser) do
+    {expr, parser} = unary(parser)
+
+    factor_loop(parser, expr)
+  end
+
+  defp factor_loop(%Parser{} = parser, expr) do
+    {match?, parser} = match(parser, ["SLASH", "STAR"])
+
+    if match? do
+      operator = previous(parser)
+      {right, parser} = unary(parser)
+
+      factor_loop(parser, %Binary{left: expr, operator: operator, right: right})
+    else
+      {expr, parser}
+    end
   end
 
   defp unary(%Parser{} = parser) do
