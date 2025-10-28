@@ -2,11 +2,18 @@ defmodule Lox.Interpreter do
   alias Lox.Expression.{Binary, Literal, Grouping, Unary}
   alias Lox.Token
 
-  def evaluate(%Literal{value: value}) do
+  def interpret(expr) do
+    expr
+    |> evaluate()
+    |> stringify()
+    |> IO.puts()
+  end
+
+  defp evaluate(%Literal{value: value}) do
     value
   end
 
-  def evaluate(%Unary{right: right_exp, operator: %Token{} = operator}) do
+  defp evaluate(%Unary{right: right_exp, operator: %Token{} = operator}) do
     right = evaluate(right_exp)
 
     case operator.type do
@@ -16,7 +23,7 @@ defmodule Lox.Interpreter do
     end
   end
 
-  def evaluate(%Binary{left: left_exp, operator: %Token{} = operator, right: right_exp}) do
+  defp evaluate(%Binary{left: left_exp, operator: %Token{} = operator, right: right_exp}) do
     left = evaluate(left_exp)
     right = evaluate(right_exp)
 
@@ -66,4 +73,16 @@ defmodule Lox.Interpreter do
   defp equal?(nil, nil), do: true
   defp equal?(nil, _), do: false
   defp equal?(a, b), do: a === b
+
+  defp stringify(nil), do: "nil"
+
+  defp stringify(value) do
+    str = to_string(value)
+
+    if is_number(value) do
+      String.trim_trailing(str, ".0")
+    else
+      str
+    end
+  end
 end

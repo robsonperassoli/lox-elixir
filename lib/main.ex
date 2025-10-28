@@ -49,8 +49,7 @@ defmodule CLI do
             |> Lox.Parser.parse()
             |> then(fn
               {:ok, expr} ->
-                Lox.Interpreter.evaluate(expr)
-                |> IO.inspect()
+                Lox.Interpreter.interpret(expr)
 
               {:error, _} ->
                 System.stop(65)
