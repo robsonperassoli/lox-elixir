@@ -13,7 +13,26 @@ defmodule Lox.Parser do
   end
 
   defp expression(%Parser{} = parser) do
-    comparison(parser)
+    equality(parser)
+  end
+
+  defp equality(%Parser{} = parser) do
+    {expr, parser} = comparison(parser)
+
+    equality_loop(parser, expr)
+  end
+
+  defp equality_loop(%Parser{} = parser, expr) do
+    {match?, parser} = match(parser, ["BANG_EQUAL", "EQUAL_EQUAL"])
+
+    if match? do
+      operator = previous(parser)
+      {right, parser} = comparison(parser)
+
+      equality_loop(parser, %Binary{left: expr, operator: operator, right: right})
+    else
+      {expr, parser}
+    end
   end
 
   defp comparison(%Parser{} = parser) do
