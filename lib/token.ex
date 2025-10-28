@@ -1,18 +1,7 @@
 defmodule Lox.Token do
-  defstruct [:type, :lexeme, :literal]
+  defstruct [:type, :lexeme, :literal, :line]
 
-  def new(type, lexeme, literal) do
-    %__MODULE__{type: type, lexeme: lexeme, literal: literal}
-  end
-
-  @doc """
-  Creates a struct based on a token string formatted as:
-  TYPE LEXEME LITERAL
-  """
-  def from_token_string(token_string) do
-    [type, lexeme, literal] = String.split(token_string, " ", parts: 3)
-    literal = if(literal == "null", do: nil, else: literal)
-
-    new(type, lexeme, literal)
+  def new(type, lexeme, literal, line) when is_integer(line) do
+    %__MODULE__{type: type, lexeme: lexeme, literal: literal, line: line}
   end
 end

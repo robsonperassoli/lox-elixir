@@ -25,8 +25,15 @@ defmodule CLI do
             |> Lox.Scanner.scan()
             |> elem(1)
             |> Lox.Parser.parse()
-            |> Lox.Expression.print()
-            |> IO.puts()
+            |> then(fn
+              {:ok, expr} ->
+                expr
+                |> Lox.Expression.print()
+                |> IO.puts()
+
+              {:error, _} ->
+                System.stop(65)
+            end)
 
           {:error, reason} ->
             IO.puts(:stderr, "Error reading file: #{reason}")

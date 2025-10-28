@@ -1,15 +1,30 @@
 defmodule Lox.Parser do
   alias Lox.Expression.{Grouping, Literal, Unary, Binary}
   alias Lox.Parser
+  alias Lox.Token
 
-  defstruct [:prev_token, :curr_token, :tokens, :ast]
+  defmodule ParseError do
+    defexception [:token, :message]
+
+    @impl true
+    def exception({%Token{} = token, message}) do
+      %ParseError{token: token, message: message}
+    end
+  end
+
+  defstruct [:prev_token, :curr_token, :tokens]
 
   def parse([curr_token | tokens]) do
-    {expr, _} =
-      %Parser{prev_token: nil, curr_token: curr_token, tokens: tokens, ast: []}
-      |> expression()
+    try do
+      {expr, _} =
+        %Parser{prev_token: nil, curr_token: curr_token, tokens: tokens}
+        |> expression()
 
-    expr
+      {:ok, expr}
+    rescue
+      e ->
+        {:error, e}
+    end
   end
 
   defp expression(%Parser{} = parser) do
@@ -130,7 +145,7 @@ defmodule Lox.Parser do
   end
 
   defp match_parse(%Parser{} = parser, []) do
-    {nil, parser}
+    raise error(peek(parser), "Expected Expression.")
   end
 
   defp match_parse(%Parser{} = parser, [{token_type, parse_fn} | remaining]) do
@@ -193,7 +208,31 @@ defmodule Lox.Parser do
     if check(parser, token_type) do
       advance(parser)
     else
-      raise error_message
+      raise error(peek(parser), error_message)
     end
+  end
+
+  defp error(%Token{} = token, message) when is_binary(message) do
+    Lox.error(token, message)
+    %ParseError{token: token, message: message}
+  end
+
+  defp synchronize(%Parser{curr_token: %Token{type: "EOF"}} = parser) do
+    parser
+  end
+
+  defp synchronize(%Parser{prev_token: %Token{type: "SEMICOLON"}} = parser) do
+    parser
+  end
+
+  defp synchronize(%Parser{curr_token: %Token{type: token_type}} = parser)
+       when token_type in ["CLASS", "FUN", "VAR", "FOR", "IF", "WHILE", "PRINT", "RETURN"] do
+    parser
+  end
+
+  defp synchronize(%Parser{} = parser) do
+    parser
+    |> advance()
+    |> synchronize()
   end
 end

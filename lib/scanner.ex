@@ -238,7 +238,8 @@ defmodule Lox.Scanner do
           %Token{
             type: token_type,
             lexeme: lexeme,
-            literal: literal
+            literal: literal,
+            line: line
           }
         ]
 
