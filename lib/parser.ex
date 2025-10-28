@@ -13,7 +13,26 @@ defmodule Lox.Parser do
   end
 
   defp expression(%Parser{} = parser) do
-    factor(parser)
+    term(parser)
+  end
+
+  defp term(%Parser{} = parser) do
+    {expr, parser} = factor(parser)
+
+    term_loop(parser, expr)
+  end
+
+  defp term_loop(%Parser{} = parser, expr) do
+    {match?, parser} = match(parser, ["MINUS", "PLUS"])
+
+    if match? do
+      operator = previous(parser)
+      {right, parser} = factor(parser)
+
+      term_loop(parser, %Binary{left: expr, operator: operator, right: right})
+    else
+      {expr, parser}
+    end
   end
 
   defp factor(%Parser{} = parser) do
