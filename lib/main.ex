@@ -3,66 +3,48 @@ defmodule CLI do
   def main(args) do
     case args do
       ["tokenize", filename] ->
-        case File.read(filename) do
-          {:ok, file_contents} ->
-            file_contents
-            |> Lox.Scanner.scan()
-            |> Lox.Scanner.print()
-            |> then(fn
-              :error -> System.halt(65)
-              _ -> :ok
-            end)
-
-          {:error, reason} ->
-            IO.puts(:stderr, "Error reading file: #{reason}")
-            System.halt(1)
-        end
+        filename
+        |> read_file!()
+        |> Lox.Scanner.scan()
+        |> Lox.Scanner.print()
+        |> then(fn
+          :error -> System.halt(65)
+          _ -> :ok
+        end)
 
       ["parse", filename] ->
-        case File.read(filename) do
-          {:ok, file_contents} ->
-            file_contents
-            |> Lox.Scanner.scan()
-            |> elem(1)
-            |> Lox.Parser.parse()
-            |> then(fn
-              {:ok, expr} ->
-                expr
-                |> Lox.Expression.print()
-                |> IO.puts()
+        filename
+        |> read_file!()
+        |> Lox.Scanner.scan()
+        |> elem(1)
+        |> Lox.Parser.parse()
+        |> then(fn
+          {:ok, expr} ->
+            expr
+            |> Lox.Expression.print()
+            |> IO.puts()
 
-              {:error, _} ->
-                System.halt(65)
-            end)
-
-          {:error, reason} ->
-            IO.puts(:stderr, "Error reading file: #{reason}")
-            System.halt(1)
-        end
+          {:error, _} ->
+            System.halt(65)
+        end)
 
       ["evaluate", filename] ->
-        case File.read(filename) do
-          {:ok, file_contents} ->
-            file_contents
-            |> Lox.Scanner.scan()
-            |> elem(1)
-            |> Lox.Parser.parse()
-            |> then(fn
-              {:ok, expr} ->
-                Lox.Interpreter.interpret(expr)
+        filename
+        |> read_file!()
+        |> Lox.Scanner.scan()
+        |> elem(1)
+        |> Lox.Parser.parse()
+        |> then(fn
+          {:ok, expr} ->
+            Lox.Interpreter.interpret(expr)
 
-              {:error, _} ->
-                System.halt(65)
-            end)
-            |> then(fn
-              :ok -> nil
-              :error -> System.halt(70)
-            end)
-
-          {:error, reason} ->
-            IO.puts(:stderr, "Error reading file: #{reason}")
-            System.halt(1)
-        end
+          {:error, _} ->
+            System.halt(65)
+        end)
+        |> then(fn
+          :ok -> nil
+          :error -> System.halt(70)
+        end)
 
       [command, _filename] ->
         IO.puts(:stderr, "Unknown command: #{command}")
@@ -70,6 +52,17 @@ defmodule CLI do
 
       _ ->
         IO.puts(:stderr, "Usage: ./your_program.sh tokenize <filename>")
+        System.halt(1)
+    end
+  end
+
+  def read_file!(file_name) do
+    case File.read(file_name) do
+      {:ok, file_contents} ->
+        file_contents
+
+      {:error, reason} ->
+        IO.puts(:stderr, "Error reading file: #{reason}")
         System.halt(1)
     end
   end
