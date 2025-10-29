@@ -2,11 +2,24 @@ defmodule Lox.Interpreter do
   alias Lox.Expression.{Binary, Literal, Grouping, Unary}
   alias Lox.Token
 
+  defmodule RuntimeError do
+    defexception [:token, :message]
+
+    @impl true
+    def exception({%Token{} = token, message}) do
+      %RuntimeError{token: token, message: message}
+    end
+  end
+
   def interpret(expr) do
-    expr
-    |> evaluate()
-    |> stringify()
-    |> IO.puts()
+    try do
+      expr
+      |> evaluate()
+      |> stringify()
+      |> IO.puts()
+    rescue
+      e -> Lox.runtime_error(e)
+    end
   end
 
   defp evaluate(%Literal{value: value}) do
@@ -17,9 +30,15 @@ defmodule Lox.Interpreter do
     right = evaluate(right_exp)
 
     case operator.type do
-      "BANG" -> not truthy?(right)
-      "MINUS" -> -right
-      _ -> nil
+      "BANG" ->
+        not truthy?(right)
+
+      "MINUS" ->
+        check_number_operand!(operator, right)
+        -right
+
+      _ ->
+        nil
     end
   end
 
@@ -29,15 +48,19 @@ defmodule Lox.Interpreter do
 
     case operator.type do
       "GREATER" ->
+        check_number_operands!(operator, left, right)
         left > right
 
       "GREATER_EQUAL" ->
+        check_number_operands!(operator, left, right)
         left >= right
 
       "LESS" ->
+        check_number_operands!(operator, left, right)
         left < right
 
       "LESS_EQUAL" ->
+        check_number_operands!(operator, left, right)
         left <= right
 
       "BANG_EQUAL" ->
@@ -47,18 +70,30 @@ defmodule Lox.Interpreter do
         equal?(left, right)
 
       "MINUS" ->
+        check_number_operands!(operator, left, right)
         left - right
 
       "PLUS" ->
         cond do
-          is_number(left) and is_number(right) -> left + right
-          is_binary(left) and is_binary(right) -> left <> right
+          is_number(left) and is_number(right) ->
+            left + right
+
+          is_binary(left) and is_binary(right) ->
+            left <> right
+
+          true ->
+            raise %RuntimeError{
+              token: operator,
+              message: "Operands must be two numbers or two strings."
+            }
         end
 
       "SLASH" ->
+        check_number_operands!(operator, left, right)
         left / right
 
       "STAR" ->
+        check_number_operands!(operator, left, right)
         left * right
 
       _ ->
@@ -89,4 +124,16 @@ defmodule Lox.Interpreter do
       str
     end
   end
+
+  defp check_number_operand!(%Token{} = _operator, right) when is_number(right), do: nil
+
+  defp check_number_operand!(%Token{} = operator, _right),
+    do: raise(%RuntimeError{token: operator, message: "Operand must be a number."})
+
+  defp check_number_operands!(%Token{} = _operator, left, right)
+       when is_number(left) and is_number(right),
+       do: nil
+
+  defp check_number_operands!(%Token{} = operator, _left, _right),
+    do: raise(%RuntimeError{token: operator, message: "Operands must be numbers."})
 end
