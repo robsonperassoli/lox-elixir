@@ -9,7 +9,7 @@ defmodule CLI do
             |> Lox.Scanner.scan()
             |> Lox.Scanner.print()
             |> then(fn
-              :error -> System.stop(65)
+              :error -> System.halt(65)
               _ -> :ok
             end)
 
@@ -32,7 +32,7 @@ defmodule CLI do
                 |> IO.puts()
 
               {:error, _} ->
-                System.stop(65)
+                System.halt(65)
             end)
 
           {:error, reason} ->
@@ -52,11 +52,11 @@ defmodule CLI do
                 Lox.Interpreter.interpret(expr)
 
               {:error, _} ->
-                System.stop(65)
+                System.halt(65)
             end)
             |> then(fn
               :ok -> nil
-              :error -> System.stop(70)
+              :error -> System.halt(70)
             end)
 
           {:error, reason} ->
