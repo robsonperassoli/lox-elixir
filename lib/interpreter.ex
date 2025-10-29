@@ -17,8 +17,12 @@ defmodule Lox.Interpreter do
       |> evaluate()
       |> stringify()
       |> IO.puts()
+
+      :ok
     rescue
-      e -> Lox.runtime_error(e)
+      e ->
+        Lox.runtime_error(e)
+        :error
     end
   end
 

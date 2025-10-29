@@ -54,6 +54,10 @@ defmodule CLI do
               {:error, _} ->
                 System.stop(65)
             end)
+            |> then(fn
+              :ok -> nil
+              :error -> System.stop(70)
+            end)
 
           {:error, reason} ->
             IO.puts(:stderr, "Error reading file: #{reason}")

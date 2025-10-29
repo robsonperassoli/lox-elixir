@@ -9,7 +9,7 @@ defmodule Lox do
     report(line, " at '#{lexeme}'", message)
   end
 
-  def runtime_error(%RuntimeError{message: message, token: %Lox.Token{line: line}} = e) do
+  def runtime_error(%RuntimeError{message: message, token: %Lox.Token{line: line}}) do
     IO.puts(:stderr, "#{message}\n[line #{line}]")
   end
 
