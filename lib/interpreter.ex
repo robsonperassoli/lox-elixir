@@ -1,5 +1,6 @@
 defmodule Lox.Interpreter do
   alias Lox.Expression.{Binary, Literal, Grouping, Unary}
+  alias Lox.Statement
   alias Lox.Token
 
   defmodule RuntimeError do
@@ -11,7 +12,17 @@ defmodule Lox.Interpreter do
     end
   end
 
-  def interpret(expr) do
+  def interpret(statements) do
+    try do
+      execute(statements)
+    rescue
+      e ->
+        Lox.runtime_error(e)
+        :error
+    end
+  end
+
+  def interpret_expression(expr) do
     try do
       expr
       |> evaluate()
@@ -24,6 +35,22 @@ defmodule Lox.Interpreter do
         Lox.runtime_error(e)
         :error
     end
+  end
+
+  defp execute([]), do: :ok
+
+  defp execute([current_statement | remaining_statements]) do
+    case current_statement do
+      %Statement.Expression{expression: expression} ->
+        # TODO: save somewhere
+        evaluate(expression)
+
+      %Statement.Print{expression: expression} ->
+        value = evaluate(expression)
+        IO.puts(stringify(value))
+    end
+
+    execute(remaining_statements)
   end
 
   defp evaluate(%Literal{value: value}) do

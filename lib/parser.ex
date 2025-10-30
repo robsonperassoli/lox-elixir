@@ -1,5 +1,6 @@
 defmodule Lox.Parser do
   alias Lox.Expression.{Grouping, Literal, Unary, Binary}
+  alias Lox.Statement.{Print, Expression}
   alias Lox.Parser
   alias Lox.Token
 
@@ -14,7 +15,7 @@ defmodule Lox.Parser do
 
   defstruct [:prev_token, :curr_token, :tokens]
 
-  def parse([curr_token | tokens]) do
+  def parse_expression([curr_token | tokens]) do
     try do
       {expr, _} =
         %Parser{prev_token: nil, curr_token: curr_token, tokens: tokens}
@@ -25,6 +26,51 @@ defmodule Lox.Parser do
       e ->
         {:error, e}
     end
+  end
+
+  def parse([curr_token | tokens]) do
+    try do
+      %Parser{prev_token: nil, curr_token: curr_token, tokens: tokens}
+      |> program([])
+      |> then(&{:ok, &1})
+    rescue
+      e ->
+        {:error, e}
+    end
+  end
+
+  defp program(%Parser{} = parser, statements) do
+    if not at_end?(parser) do
+      {statement, parser} = statement(parser)
+
+      program(parser, statements ++ [statement])
+    else
+      statements
+    end
+  end
+
+  defp statement(%Parser{} = parser) do
+    {match_print?, parser} = match(parser, "PRINT")
+
+    if match_print? do
+      print_statement(parser)
+    else
+      expression_statement(parser)
+    end
+  end
+
+  defp print_statement(%Parser{} = parser) do
+    {value, parser} = expression(parser)
+    parser = consume(parser, "SEMICOLON", "Expect ';' after value.")
+
+    {%Print{expression: value}, parser}
+  end
+
+  defp expression_statement(%Parser{} = parser) do
+    {value, parser} = expression(parser)
+    parser = consume(parser, "SEMICOLON", "Expect ';' after expression.")
+
+    {%Expression{expression: value}, parser}
   end
 
   defp expression(%Parser{} = parser) do

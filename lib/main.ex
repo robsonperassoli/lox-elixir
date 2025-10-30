@@ -17,7 +17,7 @@ defmodule CLI do
         |> read_file!()
         |> Lox.Scanner.scan()
         |> elem(1)
-        |> Lox.Parser.parse()
+        |> Lox.Parser.parse_expression()
         |> then(fn
           {:ok, expr} ->
             expr
@@ -33,10 +33,28 @@ defmodule CLI do
         |> read_file!()
         |> Lox.Scanner.scan()
         |> elem(1)
-        |> Lox.Parser.parse()
+        |> Lox.Parser.parse_expression()
         |> then(fn
           {:ok, expr} ->
-            Lox.Interpreter.interpret(expr)
+            Lox.Interpreter.interpret_expression(expr)
+
+          {:error, _} ->
+            System.halt(65)
+        end)
+        |> then(fn
+          :ok -> nil
+          :error -> System.halt(70)
+        end)
+
+      ["run", filename] ->
+        filename
+        |> read_file!()
+        |> Lox.Scanner.scan()
+        |> elem(1)
+        |> Lox.Parser.parse()
+        |> then(fn
+          {:ok, statements} ->
+            Lox.Interpreter.interpret(statements)
 
           {:error, _} ->
             System.halt(65)
