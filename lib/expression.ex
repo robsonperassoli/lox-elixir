@@ -4,7 +4,8 @@ defmodule Lox.Expression do
     "Binary   : Expr left, Token operator, Expr right",
     "Grouping : Expr expression",
     "Literal  : Object value",
-    "Unary    : Token operator, Expr right"
+    "Unary    : Token operator, Expr right",
+    "Variable : Token name"
   """
 
   alias Lox.Token
@@ -23,6 +24,10 @@ defmodule Lox.Expression do
 
   defmodule Unary do
     defstruct [:operator, :right]
+  end
+
+  defmodule Variable do
+    defstruct [:name]
   end
 
   def print(%Binary{left: left, operator: %Token{} = operator, right: right}) do

@@ -1,5 +1,5 @@
 defmodule Lox.Interpreter do
-  alias Lox.Expression.{Binary, Literal, Grouping, Unary}
+  alias Lox.Expression.{Binary, Literal, Grouping, Unary, Variable}
   alias Lox.Statement
   alias Lox.Token
 
@@ -12,9 +12,13 @@ defmodule Lox.Interpreter do
     end
   end
 
+  defmodule Program do
+    defstruct environment: %{}
+  end
+
   def interpret(statements) do
     try do
-      execute(statements)
+      execute(%Program{}, statements)
     rescue
       e ->
         Lox.runtime_error(e)
@@ -24,8 +28,7 @@ defmodule Lox.Interpreter do
 
   def interpret_expression(expr) do
     try do
-      expr
-      |> evaluate()
+      evaluate(%Program{}, expr)
       |> stringify()
       |> IO.puts()
 
@@ -37,103 +40,132 @@ defmodule Lox.Interpreter do
     end
   end
 
-  defp execute([]), do: :ok
+  defp execute(%Program{}, []), do: :ok
 
-  defp execute([current_statement | remaining_statements]) do
-    case current_statement do
-      %Statement.Expression{expression: expression} ->
-        # TODO: save somewhere
-        evaluate(expression)
+  defp execute(%Program{} = program, [current_statement | remaining_statements]) do
+    program =
+      case current_statement do
+        %Statement.Expression{expression: expression} ->
+          {program, _} = evaluate(program, expression)
+          program
 
-      %Statement.Print{expression: expression} ->
-        value = evaluate(expression)
-        IO.puts(stringify(value))
-    end
+        %Statement.Print{expression: expression} ->
+          {program, value} = evaluate(program, expression)
 
-    execute(remaining_statements)
+          value
+          |> stringify()
+          |> IO.puts()
+
+          program
+
+        %Statement.Var{name: name, initializer: initializer} ->
+          {program, value} =
+            if(not is_nil(initializer), do: evaluate(program, initializer), else: {program, nil})
+
+          %Program{
+            program
+            | environment: Environment.define(program.environment, name.lexeme, value)
+          }
+      end
+
+    execute(program, remaining_statements)
   end
 
-  defp evaluate(%Literal{value: value}) do
-    value
+  defp evaluate(%Program{} = p, %Literal{value: value}) do
+    {p, value}
   end
 
-  defp evaluate(%Unary{right: right_exp, operator: %Token{} = operator}) do
-    right = evaluate(right_exp)
+  defp evaluate(%Program{} = p, %Unary{right: right_exp, operator: %Token{} = operator}) do
+    {p, right} = evaluate(p, right_exp)
 
-    case operator.type do
-      "BANG" ->
-        not truthy?(right)
+    value =
+      case operator.type do
+        "BANG" ->
+          not truthy?(right)
 
-      "MINUS" ->
-        check_number_operand!(operator, right)
-        -right
+        "MINUS" ->
+          check_number_operand!(operator, right)
+          -right
 
-      _ ->
-        nil
-    end
+        _ ->
+          nil
+      end
+
+    {p, value}
   end
 
-  defp evaluate(%Binary{left: left_exp, operator: %Token{} = operator, right: right_exp}) do
-    left = evaluate(left_exp)
-    right = evaluate(right_exp)
-
-    case operator.type do
-      "GREATER" ->
-        check_number_operands!(operator, left, right)
-        left > right
-
-      "GREATER_EQUAL" ->
-        check_number_operands!(operator, left, right)
-        left >= right
-
-      "LESS" ->
-        check_number_operands!(operator, left, right)
-        left < right
-
-      "LESS_EQUAL" ->
-        check_number_operands!(operator, left, right)
-        left <= right
-
-      "BANG_EQUAL" ->
-        not equal?(left, right)
-
-      "EQUAL_EQUAL" ->
-        equal?(left, right)
-
-      "MINUS" ->
-        check_number_operands!(operator, left, right)
-        left - right
-
-      "PLUS" ->
-        cond do
-          is_number(left) and is_number(right) ->
-            left + right
-
-          is_binary(left) and is_binary(right) ->
-            left <> right
-
-          true ->
-            raise %RuntimeError{
-              token: operator,
-              message: "Operands must be two numbers or two strings."
-            }
-        end
-
-      "SLASH" ->
-        check_number_operands!(operator, left, right)
-        left / right
-
-      "STAR" ->
-        check_number_operands!(operator, left, right)
-        left * right
-
-      _ ->
-        nil
-    end
+  defp evaluate(%Program{} = p, %Variable{name: name}) do
+    {p, Environment.get(p.environment, name)}
   end
 
-  defp evaluate(%Grouping{expression: expression}) do
-    evaluate(expression)
+  defp evaluate(%Program{} = p, %Binary{
+         left: left_exp,
+         operator: %Token{} = operator,
+         right: right_exp
+       }) do
+    {p, left} = evaluate(p, left_exp)
+    {p, right} = evaluate(p, right_exp)
+
+    value =
+      case operator.type do
+        "GREATER" ->
+          check_number_operands!(operator, left, right)
+          left > right
+
+        "GREATER_EQUAL" ->
+          check_number_operands!(operator, left, right)
+          left >= right
+
+        "LESS" ->
+          check_number_operands!(operator, left, right)
+          left < right
+
+        "LESS_EQUAL" ->
+          check_number_operands!(operator, left, right)
+          left <= right
+
+        "BANG_EQUAL" ->
+          not equal?(left, right)
+
+        "EQUAL_EQUAL" ->
+          equal?(left, right)
+
+        "MINUS" ->
+          check_number_operands!(operator, left, right)
+          left - right
+
+        "PLUS" ->
+          cond do
+            is_number(left) and is_number(right) ->
+              left + right
+
+            is_binary(left) and is_binary(right) ->
+              left <> right
+
+            true ->
+              raise %RuntimeError{
+                token: operator,
+                message: "Operands must be two numbers or two strings."
+              }
+          end
+
+        "SLASH" ->
+          check_number_operands!(operator, left, right)
+          left / right
+
+        "STAR" ->
+          check_number_operands!(operator, left, right)
+          left * right
+
+        _ ->
+          nil
+      end
+
+    {p, value}
+  end
+
+  defp evaluate(%Program{} = p, %Grouping{expression: expression}) do
+    evaluate(p, expression)
   end
 
   defp truthy?(nil), do: false

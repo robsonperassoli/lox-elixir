@@ -1,4 +1,6 @@
 defmodule Lox.Parser do
+  alias Lox.Expression.Variable
+  alias Lox.Statement.Var
   alias Lox.Expression.{Grouping, Literal, Unary, Binary}
   alias Lox.Statement.{Print, Expression}
   alias Lox.Parser
@@ -39,14 +41,50 @@ defmodule Lox.Parser do
     end
   end
 
-  defp program(%Parser{} = parser, statements) do
+  defp program(%Parser{} = parser, declarations) do
     if not at_end?(parser) do
-      {statement, parser} = statement(parser)
+      {declaration, parser} = declaration(parser)
 
-      program(parser, statements ++ [statement])
+      program(parser, declarations ++ [declaration])
     else
-      statements
+      declarations
     end
+  end
+
+  defp declaration(%Parser{} = parser) do
+    try do
+      {match_var?, parser} = match(parser, "VAR")
+
+      if match_var? do
+        var_declaration(parser)
+      else
+        statement(parser)
+      end
+    rescue
+      err ->
+        if %ParseError{} = err do
+          parser = synchronize(parser)
+          {nil, parser}
+        else
+          raise err
+        end
+    end
+  end
+
+  defp var_declaration(%Parser{} = parser) do
+    parser = consume(parser, "IDENTIFIER", "Expect variable name.")
+    name = previous(parser)
+    {match_equals?, parser} = match(parser, "EQUAL")
+
+    {initializer, parser} =
+      if match_equals? do
+        expression(parser)
+      else
+        {nil, parser}
+      end
+
+    parser = consume(parser, "SEMICOLON", "Expect ';' after variable declaration.")
+    {%Var{name: name, initializer: initializer}, parser}
   end
 
   defp statement(%Parser{} = parser) do
@@ -177,6 +215,7 @@ defmodule Lox.Parser do
        fn %Parser{} = parser -> {%Literal{value: previous(parser).literal}, parser} end},
       {"STRING",
        fn %Parser{} = parser -> {%Literal{value: previous(parser).literal}, parser} end},
+      {"IDENTIFIER", fn %Parser{} = parser -> {%Variable{name: previous(parser)}, parser} end},
       {"LEFT_PAREN",
        fn %Parser{} = parser ->
          {expr, parser} = expression(parser)
