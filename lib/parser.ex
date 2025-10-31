@@ -296,7 +296,7 @@ defmodule Lox.Parser do
     if not at_end?(parser) do
       [next_token | tokens] = parser.tokens
 
-      %Parser{prev_token: prev_token, curr_token: next_token, tokens: tokens}
+      %Parser{parser | prev_token: prev_token, curr_token: next_token, tokens: tokens}
     else
       parser
     end
