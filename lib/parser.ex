@@ -1,7 +1,7 @@
 defmodule Lox.Parser do
   alias Lox.Expression.Variable
   alias Lox.Statement.Var
-  alias Lox.Expression.{Grouping, Literal, Unary, Binary}
+  alias Lox.Expression.{Grouping, Literal, Unary, Binary, Assign}
   alias Lox.Statement.{Print, Expression}
   alias Lox.Parser
   alias Lox.Token
@@ -125,7 +125,25 @@ defmodule Lox.Parser do
   end
 
   defp expression(%Parser{} = parser) do
-    equality(parser)
+    assignment(parser)
+  end
+
+  defp assignment(%Parser{} = parser) do
+    {expr, parser} = equality(parser)
+    {matches_equal?, parser} = match(parser, "EQUAL")
+
+    if matches_equal? do
+      equals = previous(parser)
+      {value, parser} = assignment(parser)
+
+      if %Variable{name: name} = expr do
+        {%Assign{name: name, value: value}, parser}
+      else
+        raise error(equals, "Invalid assignment target.")
+      end
+    else
+      {expr, parser}
+    end
   end
 
   defp equality(%Parser{} = parser) do

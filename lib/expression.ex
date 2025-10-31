@@ -1,6 +1,7 @@
 defmodule Lox.Expression do
   @moduledoc """
   Expression types:
+    "Assign   : Token name, Expr value",
     "Binary   : Expr left, Token operator, Expr right",
     "Grouping : Expr expression",
     "Literal  : Object value",
@@ -9,6 +10,10 @@ defmodule Lox.Expression do
   """
 
   alias Lox.Token
+
+  defmodule Assign do
+    defstruct [:name, :value]
+  end
 
   defmodule Binary do
     defstruct [:left, :operator, :right]

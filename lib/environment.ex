@@ -20,4 +20,15 @@ defmodule Environment do
       }
     end
   end
+
+  def assign(env, %Token{} = name, value) when is_map(env) do
+    if Map.has_key?(env, name.lexeme) do
+      Map.put(env, name.lexeme, value)
+    else
+      raise %Interpreter.RuntimeError{
+        token: name,
+        message: "Undefined variable '#{name.lexeme}'."
+      }
+    end
+  end
 end

@@ -1,5 +1,5 @@
 defmodule Lox.Interpreter do
-  alias Lox.Expression.{Binary, Literal, Grouping, Unary, Variable}
+  alias Lox.Expression.{Binary, Literal, Grouping, Unary, Variable, Assign}
   alias Lox.Statement
   alias Lox.Token
 
@@ -98,6 +98,11 @@ defmodule Lox.Interpreter do
 
   defp evaluate(%Program{} = p, %Variable{name: name}) do
     {p, Environment.get(p.environment, name)}
+  end
+
+  defp evaluate(%Program{} = p, %Assign{name: name, value: expr_value}) do
+    {p, value} = evaluate(p, expr_value)
+    {%Program{p | environment: Environment.assign(p.environment, name, value)}, value}
   end
 
   defp evaluate(%Program{} = p, %Binary{
