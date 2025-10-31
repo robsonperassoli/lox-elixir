@@ -45,7 +45,10 @@ defmodule Lox.Parser do
     if not at_end?(parser) do
       {declaration, parser} = declaration(parser)
 
-      program(parser, declarations ++ [declaration])
+      declarations =
+        if(is_nil(declaration), do: declarations, else: declarations ++ [declaration])
+
+      program(parser, declarations)
     else
       declarations
     end
@@ -64,6 +67,7 @@ defmodule Lox.Parser do
       err ->
         if %ParseError{} = err do
           parser = synchronize(parser)
+
           {nil, parser}
         else
           raise err
@@ -302,22 +306,15 @@ defmodule Lox.Parser do
     %ParseError{token: token, message: message}
   end
 
-  defp synchronize(%Parser{curr_token: %Token{type: "EOF"}} = parser) do
-    parser
-  end
-
-  defp synchronize(%Parser{prev_token: %Token{type: "SEMICOLON"}} = parser) do
-    parser
-  end
-
-  defp synchronize(%Parser{curr_token: %Token{type: token_type}} = parser)
-       when token_type in ["CLASS", "FUN", "VAR", "FOR", "IF", "WHILE", "PRINT", "RETURN"] do
-    parser
-  end
-
   defp synchronize(%Parser{} = parser) do
-    parser
-    |> advance()
-    |> synchronize()
+    parser = advance(parser)
+
+    if at_end?(parser) or
+         peek(parser).type in ["CLASS", "FUN", "VAR", "FOR", "IF", "WHILE", "PRINT", "RETURN"] or
+         previous(parser).type === "SEMICOLON" do
+      parser
+    else
+      synchronize(parser)
+    end
   end
 end
