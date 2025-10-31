@@ -35,11 +35,11 @@ defmodule Lox.Parser do
       %Parser{prev_token: nil, curr_token: curr_token, tokens: tokens}
       |> program([])
       |> then(fn
-        %Parser{error: true} ->
+        {_declarations, %Parser{error: true}} ->
           {:error, :parse_error}
 
-        %Parser{} = p ->
-          {:ok, p}
+        {declarations, _} ->
+          {:ok, declarations}
       end)
     rescue
       e ->
@@ -56,7 +56,7 @@ defmodule Lox.Parser do
 
       program(parser, declarations)
     else
-      declarations
+      {declarations, parser}
     end
   end
 
