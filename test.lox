@@ -1,2 +1,1 @@
-var quz = 10;
-print quz;
+"quz" != "world"

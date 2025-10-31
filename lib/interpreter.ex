@@ -28,7 +28,9 @@ defmodule Lox.Interpreter do
 
   def interpret_expression(expr) do
     try do
-      evaluate(%Program{}, expr)
+      {_, value} = evaluate(%Program{}, expr)
+
+      value
       |> stringify()
       |> IO.puts()
 
