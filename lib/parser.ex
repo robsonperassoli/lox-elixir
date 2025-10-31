@@ -15,7 +15,7 @@ defmodule Lox.Parser do
     end
   end
 
-  defstruct [:prev_token, :curr_token, :tokens]
+  defstruct [:prev_token, :curr_token, :tokens, error: false]
 
   def parse_expression([curr_token | tokens]) do
     try do
@@ -34,7 +34,13 @@ defmodule Lox.Parser do
     try do
       %Parser{prev_token: nil, curr_token: curr_token, tokens: tokens}
       |> program([])
-      |> then(&{:ok, &1})
+      |> then(fn
+        %Parser{error: true} ->
+          {:error, :parse_error}
+
+        %Parser{} = p ->
+          {:ok, p}
+      end)
     rescue
       e ->
         {:error, e}
@@ -66,7 +72,10 @@ defmodule Lox.Parser do
     rescue
       err ->
         if %ParseError{} = err do
-          parser = synchronize(parser)
+          parser =
+            parser
+            |> set_error()
+            |> synchronize()
 
           {nil, parser}
         else
@@ -317,4 +326,7 @@ defmodule Lox.Parser do
       synchronize(parser)
     end
   end
+
+  defp set_error(%Parser{error: false} = p), do: %Parser{p | error: true}
+  defp set_error(p), do: p
 end
