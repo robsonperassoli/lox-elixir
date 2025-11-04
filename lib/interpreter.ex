@@ -2,6 +2,7 @@ defmodule Lox.Interpreter do
   alias Lox.Expression.{Binary, Literal, Grouping, Unary, Variable, Assign}
   alias Lox.Statement
   alias Lox.Token
+  alias Lox.Environment
 
   defmodule RuntimeError do
     defexception [:token, :message]
@@ -13,12 +14,12 @@ defmodule Lox.Interpreter do
   end
 
   defmodule Program do
-    defstruct environment: %{}
+    defstruct environment: nil
   end
 
   def interpret(statements) do
     try do
-      execute(%Program{}, statements)
+      execute(%Program{environment: %Environment{}}, statements)
     rescue
       e ->
         Lox.runtime_error(e)
@@ -70,7 +71,10 @@ defmodule Lox.Interpreter do
           }
 
         %Statement.Block{statements: statements} ->
-          execute(program, statements)
+          execute(
+            %Program{program | environment: Environment.new(program.environment)},
+            statements
+          )
 
           program
       end
