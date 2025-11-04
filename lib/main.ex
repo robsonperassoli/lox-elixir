@@ -60,8 +60,8 @@ defmodule CLI do
             System.halt(65)
         end)
         |> then(fn
-          {:ok, _} -> nil
           :error -> System.halt(70)
+          _program -> nil
         end)
 
       [command, _filename] ->

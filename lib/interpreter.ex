@@ -43,7 +43,7 @@ defmodule Lox.Interpreter do
     end
   end
 
-  defp execute(%Program{} = p, []), do: {:ok, p}
+  defp execute(%Program{} = p, []), do: p
 
   defp execute(%Program{} = program, [current_statement | remaining_statements]) do
     program =
@@ -51,6 +51,15 @@ defmodule Lox.Interpreter do
         %Statement.Expression{expression: expression} ->
           {program, _} = evaluate(program, expression)
           program
+
+        %Statement.If{condition: condition, then_branch: then_branch, else_branch: else_branch} ->
+          {program, condition_value} = evaluate(program, condition)
+
+          case {truthy?(condition_value), then_branch, else_branch} do
+            {true, then_branch, _} -> execute(program, [then_branch])
+            {false, _, nil} -> program
+            {false, _, else_branch} -> execute(program, [else_branch])
+          end
 
         %Statement.Print{expression: expression} ->
           {program, value} = evaluate(program, expression)
@@ -71,7 +80,7 @@ defmodule Lox.Interpreter do
           }
 
         %Statement.Block{statements: statements} ->
-          {:ok, p} =
+          p =
             %Program{program | environment: Environment.new(program.environment)}
             |> execute(statements)
 

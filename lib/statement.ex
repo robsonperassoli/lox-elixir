@@ -3,7 +3,8 @@ defmodule Lox.Statement do
   Statement types:
     "Block      : List<Stmt> statements",
     "Expression : Expr expression",
-    "Print      : Expr expression"
+    "If         : Expr condition, Stmt thenBranch, Stmt elseBranch",
+    "Print      : Expr expression",
     "Var        : Token name, Expr initializer
   """
 
@@ -17,6 +18,10 @@ defmodule Lox.Statement do
 
   defmodule Expression do
     defstruct [:expression]
+  end
+
+  defmodule If do
+    defstruct [:condition, :then_branch, :else_branch]
   end
 
   defmodule Var do

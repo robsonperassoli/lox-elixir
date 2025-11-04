@@ -1,6 +1,6 @@
 defmodule Lox.Parser do
   alias Lox.Expression.{Grouping, Literal, Unary, Binary, Assign, Variable}
-  alias Lox.Statement.{Print, Expression, Var, Block}
+  alias Lox.Statement.{Print, Expression, Var, Block, If}
   alias Lox.Parser
   alias Lox.Token
 
@@ -99,10 +99,14 @@ defmodule Lox.Parser do
   end
 
   defp statement(%Parser{} = parser) do
+    {match_if?, parser} = match(parser, "IF")
     {match_print?, parser} = match(parser, "PRINT")
     {match_left_brace?, parser} = match(parser, "LEFT_BRACE")
 
     cond do
+      match_if? ->
+        if_statement(parser)
+
       match_print? ->
         print_statement(parser)
 
@@ -113,6 +117,25 @@ defmodule Lox.Parser do
       true ->
         expression_statement(parser)
     end
+  end
+
+  defp if_statement(%Parser{} = parser) do
+    parser = consume(parser, "LEFT_PAREN", "Expect '(' after if.")
+    {condition, parser} = expression(parser)
+
+    parser = consume(parser, "RIGHT_PAREN", "Expect ')' after if condition.")
+
+    {then_branch, parser} = statement(parser)
+    {match_else?, parser} = match(parser, "ELSE")
+
+    {else_branch, parser} =
+      if match_else? do
+        statement(parser)
+      else
+        {nil, parser}
+      end
+
+    {%If{condition: condition, then_branch: then_branch, else_branch: else_branch}, parser}
   end
 
   defp print_statement(%Parser{} = parser) do
