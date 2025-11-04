@@ -1,16 +1,13 @@
-// Variables declared in an outer scope should be
-// accessible inside inner scopes, but not the
-// other way around
 {
-  var quz = "outer quz";
-  var world = "outer world";
+  var bar = "outer bar";
+  var foo = "outer foo";
   {
-    quz = "modified quz";
-    var world = "inner world";
-    print quz;
-    print world;
+    bar = "modified bar";
+    var foo = "inner foo";
+    print bar;
+    print foo;
   }
-  print quz;
-  print world;
+  print bar;
+  print foo;
 }
-print quz;
+print bar;

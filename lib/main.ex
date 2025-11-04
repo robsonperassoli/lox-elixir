@@ -60,7 +60,7 @@ defmodule CLI do
             System.halt(65)
         end)
         |> then(fn
-          :ok -> nil
+          {:ok, _} -> nil
           :error -> System.halt(70)
         end)
 

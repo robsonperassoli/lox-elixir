@@ -43,7 +43,7 @@ defmodule Lox.Interpreter do
     end
   end
 
-  defp execute(%Program{}, []), do: :ok
+  defp execute(%Program{} = p, []), do: {:ok, p}
 
   defp execute(%Program{} = program, [current_statement | remaining_statements]) do
     program =
@@ -71,15 +71,13 @@ defmodule Lox.Interpreter do
           }
 
         %Statement.Block{statements: statements} ->
-          execute(
-            %Program{program | environment: Environment.new(program.environment)},
-            statements
-          )
+          {:ok, p} =
+            %Program{program | environment: Environment.new(program.environment)}
+            |> execute(statements)
 
-          program
+          %Program{program | environment: p.environment.enclosing}
       end
 
-    dbg(program)
     execute(program, remaining_statements)
   end
 
@@ -112,6 +110,7 @@ defmodule Lox.Interpreter do
 
   defp evaluate(%Program{} = p, %Assign{name: name, value: expr_value}) do
     {p, value} = evaluate(p, expr_value)
+
     {%Program{p | environment: Environment.assign(p.environment, name, value)}, value}
   end
 
