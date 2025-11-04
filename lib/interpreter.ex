@@ -79,6 +79,7 @@ defmodule Lox.Interpreter do
           program
       end
 
+    dbg(program)
     execute(program, remaining_statements)
   end
 
