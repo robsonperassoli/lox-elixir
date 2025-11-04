@@ -68,6 +68,11 @@ defmodule Lox.Interpreter do
             program
             | environment: Environment.define(program.environment, name.lexeme, value)
           }
+
+        %Statement.Block{statements: statements} ->
+          execute(program, statements)
+
+          program
       end
 
     execute(program, remaining_statements)

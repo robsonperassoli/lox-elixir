@@ -1,8 +1,6 @@
 defmodule Lox.Parser do
-  alias Lox.Expression.Variable
-  alias Lox.Statement.Var
-  alias Lox.Expression.{Grouping, Literal, Unary, Binary, Assign}
-  alias Lox.Statement.{Print, Expression}
+  alias Lox.Expression.{Grouping, Literal, Unary, Binary, Assign, Variable}
+  alias Lox.Statement.{Print, Expression, Var, Block}
   alias Lox.Parser
   alias Lox.Token
 
@@ -102,11 +100,18 @@ defmodule Lox.Parser do
 
   defp statement(%Parser{} = parser) do
     {match_print?, parser} = match(parser, "PRINT")
+    {match_left_brace?, parser} = match(parser, "LEFT_BRACE")
 
-    if match_print? do
-      print_statement(parser)
-    else
-      expression_statement(parser)
+    cond do
+      match_print? ->
+        print_statement(parser)
+
+      match_left_brace? ->
+        {statements, parser} = block(parser)
+        {%Block{statements: statements}, parser}
+
+      true ->
+        expression_statement(parser)
     end
   end
 
@@ -122,6 +127,17 @@ defmodule Lox.Parser do
     parser = consume(parser, "SEMICOLON", "Expect ';' after expression.")
 
     {%Expression{expression: value}, parser}
+  end
+
+  defp block(%Parser{} = parser, statements \\ []) do
+    if check(parser, "RIGHT_BRACE") or at_end?(parser) do
+      parser = consume(parser, "RIGHT_BRACE", "Expect '}' after block.")
+
+      {statements, parser}
+    else
+      {statement, parser} = declaration(parser)
+      block(parser, statements ++ [statement])
+    end
   end
 
   defp expression(%Parser{} = parser) do
