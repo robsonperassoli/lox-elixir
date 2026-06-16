@@ -1,50 +1,61 @@
-[![progress-banner](https://backend.codecrafters.io/progress/interpreter/33b9bd06-bb10-4281-874a-71ac6c90c742)](https://app.codecrafters.io/users/codecrafters-bot?r=2qF)
+# lox-elixir
 
-This is a starting point for Elixir solutions to the
-["Build your own Interpreter" Challenge](https://app.codecrafters.io/courses/interpreter/overview).
+A tree-walk interpreter for [Lox](https://craftinginterpreters.com/the-lox-language.html) written in Elixir.
 
-This challenge follows the book
-[Crafting Interpreters](https://craftinginterpreters.com/) by Robert Nystrom.
+This started as my solution to the CodeCrafters ["Build your own Interpreter"](https://app.codecrafters.io/courses/interpreter/overview) challenge, which is based on Robert Nystrom's [Crafting Interpreters](https://craftinginterpreters.com/).
 
-In this challenge you'll build an interpreter for
-[Lox](https://craftinginterpreters.com/the-lox-language.html), a simple
-scripting language. Along the way, you'll learn about tokenization, ASTs,
-tree-walk interpreters and more.
+## What it supports
 
-Before starting this challenge, make sure you've read the "Welcome" part of the
-book that contains these chapters:
+- Lexical scanning / tokenization
+- Recursive-descent parsing
+- Expression evaluation
+- Statements and blocks
+- `print` statements
+- Variable declarations and assignment
+- `if` / `else`
+- Runtime and parse error reporting
 
-- [Introduction](https://craftinginterpreters.com/introduction.html) (chapter 1)
-- [A Map of the Territory](https://craftinginterpreters.com/a-map-of-the-territory.html)
-  (chapter 2)
-- [The Lox Language](https://craftinginterpreters.com/the-lox-language.html)
-  (chapter 3)
+## Requirements
 
-These chapters don't involve writing code, so they won't be covered in this
-challenge. This challenge will start from chapter 4,
-[Scanning](https://craftinginterpreters.com/scanning.html).
+- Elixir `~> 1.18`
+- Mix
 
-**Note**: If you're viewing this repo on GitHub, head over to
-[codecrafters.io](https://codecrafters.io) to try the challenge.
+## Running
 
-# Passing the first stage
-
-The entry point for your program is in `lib/main.ex`. Study and uncomment the
-relevant code, and push your changes to pass the first stage:
+Use the provided wrapper script:
 
 ```sh
-git commit -am "pass 1st stage" # any msg
-git push origin master
+./your_program.sh run path/to/file.lox
 ```
 
-Time to move on to the next stage!
+You can also run individual challenge-style commands:
 
-# Stage 2 & beyond
+```sh
+./your_program.sh tokenize path/to/file.lox
+./your_program.sh parse path/to/file.lox
+./your_program.sh evaluate path/to/file.lox
+./your_program.sh run path/to/file.lox
+```
 
-Note: This section is for stages 2 and beyond.
+## Example
 
-1. Ensure you have `mix` installed locally
-2. Run `./your_program.sh` to run your program, which is implemented in
-   `lib/main.ex`.
-3. Commit your changes and run `git push origin master` to submit your solution
-   to CodeCrafters. Test output will be streamed to your terminal.
+```lox
+var language = "Lox";
+print language;
+
+if (1 + 2 == 3) {
+  print "math works";
+} else {
+  print "uh oh";
+}
+```
+
+Run it with:
+
+```sh
+./your_program.sh run example.lox
+```
+
+## Notes
+
+The CodeCrafters harness expects the entrypoint in `lib/main.ex` and the executable wrapper at `your_program.sh`.
